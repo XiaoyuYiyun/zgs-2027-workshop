@@ -1,0 +1,10 @@
+node_modules/
+data/state.json
+data/state.json.tmp
+data/.session_secret
+.env
+.env.*
+.next/
+.pglite/
+*.log
+.DS_Store
