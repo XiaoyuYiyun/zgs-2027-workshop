@@ -2,7 +2,6 @@ const http = require("http");
 const fs = require("fs");
 const path = require("path");
 const storage = require("./storage");
-const auth = require("./auth");
 
 const PORT = Number(process.env.PORT || 3027);
 const HOST = process.env.HOST || "0.0.0.0";
@@ -75,43 +74,12 @@ function parseBody(req) {
   });
 }
 
-async function handleUnlock(req, res) {
-  const wantsHtml = !String(req.headers["content-type"] || "").includes("application/json");
-  if (!auth.csrfOk(req)) {
-    if (wantsHtml) return sendHtml(res, 403, auth.gateHtml("请求来源无效"));
-    return sendJson(res, 403, { error: "请求来源无效" });
-  }
-  if (!auth.passwordConfigured()) {
-    if (wantsHtml) return sendHtml(res, 401, auth.gateHtml("站点尚未配置访问密码，暂不可进入。"));
-    return sendJson(res, 401, { error: "站点尚未配置访问密码，暂不可进入。" });
-  }
-
-  const limit = await auth.tooManyAttempts(req);
-  if (limit.blocked) {
-    if (wantsHtml) return sendHtml(res, 429, auth.gateHtml("尝试次数过多，请稍后再试。"));
-    return sendJson(res, 429, { error: "尝试次数过多，请稍后再试。" });
-  }
-
-  let body;
-  try {
-    body = await auth.parseUnlockBody(req);
-  } catch {
-    if (wantsHtml) return sendHtml(res, 400, auth.gateHtml("提交内容无效"));
-    return sendJson(res, 400, { error: "提交内容无效" });
-  }
-
-  if (!auth.checkSharedPassword(body.password)) {
-    await auth.recordFailedAttempt(limit.ipHash);
-    if (wantsHtml) return sendHtml(res, 401, auth.gateHtml("密码不正确，请重试"));
-    return sendJson(res, 401, { error: "密码不正确，请重试" });
-  }
-
-  const cookie = await auth.issueSessionCookie(req);
-  if (wantsHtml) {
-    res.writeHead(303, { Location: "/", "Set-Cookie": cookie, "Cache-Control": "no-store" });
-    return res.end();
-  }
-  return sendJson(res, 200, { ok: true }, { "Set-Cookie": cookie });
+function csrfOk(req) {
+  const site = req.headers["sec-fetch-site"];
+  if (site === "same-origin" || site === "none") return true;
+  if (site) return false;
+  const origin = req.headers.origin;
+  return Boolean(origin && origin !== "null");
 }
 
 async function mutate(res, mutator) {
@@ -129,21 +97,12 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { ok: true, expired: isExpired(), expiresAt: EXPIRES_AT });
     }
 
-    if (req.method === "POST" && pathname === "/api/unlock") {
-      return handleUnlock(req, res);
-    }
-
-    const authed = await auth.isAuthenticated(req);
-
     if (req.method === "GET" && (pathname === "/" || pathname === "/index.html")) {
-      if (!authed) return sendHtml(res, 200, auth.gateHtml());
       if (isExpired() && CLOSE_MODE === "shutdown") return sendHtml(res, 410, CLOSED_HTML);
       return sendHtml(res, 200, fs.readFileSync(PUBLIC_HTML, "utf8"));
     }
 
     if (pathname.startsWith("/api/")) {
-      if (!authed) return sendJson(res, 401, { error: "未授权" });
-
       if (isExpired() && CLOSE_MODE === "shutdown" && pathname !== "/api/export") {
         return sendHtml(res, 410, CLOSED_HTML);
       }
@@ -167,7 +126,7 @@ const server = http.createServer(async (req, res) => {
       }
 
       if (req.method === "POST") {
-        if (!auth.csrfOk(req)) return sendJson(res, 403, { error: "请求来源无效" });
+        if (!csrfOk(req)) return sendJson(res, 403, { error: "请求来源无效" });
         if (isExpired()) {
           return sendJson(res, 410, { error: "本项目已过结项日期，当前为只读归档状态。" });
         }
