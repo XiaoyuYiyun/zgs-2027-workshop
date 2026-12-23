@@ -761,7 +761,7 @@ function renderAll() {
           <div class="topic-btns">
             <button class="btn btn-gold btn-sm" ${isExpired ? "disabled" : ""} onclick="openJoinModal('${t.id}')">加入酝酿</button>
             <button class="btn btn-sm" ${isExpired ? "disabled" : ""} onclick="openVolunteerModal('${t.id}')">认领志愿者</button>
-            <button class="btn btn-sm" ${isExpired ? "disabled" : ""} onclick="openEditFocusModal('${t.id}')">编辑摘要</button>
+            <button class="btn btn-sm" ${isExpired ? "disabled" : ""} onclick="openEditFocusModal('${t.id}')">编辑议题</button>
           </div>
         </div>
       </div>
@@ -889,14 +889,18 @@ function openVolunteerModal(topicId) {
 
 function openEditFocusModal(topicId) {
   const t = STATE.topics.find(x => x.id === topicId);
-  openModal(`更新「${t.name}」简报摘要`, `
+  openModal(`编辑「${t.name}」`, `
+    <div class="field"><label>议题名称 *</label><input id="f_tname_edit" value="${escapeHtml(t.name)}"></div>
+    <div class="field"><label><input type="checkbox" id="f_istemp_edit" ${t.isTemp ? "checked" : ""} style="width:auto;margin-right:6px;">标注为「（暂名）」</label></div>
     <div class="field"><label>核心问题与当前酝酿焦点 *</label><textarea id="f_focus">${escapeHtml(t.focus)}</textarea></div>
   `, async () => {
     const ok = await apiPost("/api/topics/update", {
       topicId,
+      name: document.getElementById("f_tname_edit").value,
+      isTemp: document.getElementById("f_istemp_edit").checked,
       focus: document.getElementById("f_focus").value
     });
-    if (ok) { closeModal(); showToast("简报摘要已保存"); }
+    if (ok) { closeModal(); showToast("议题信息已保存"); }
   });
 }
 

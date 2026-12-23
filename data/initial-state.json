@@ -92,7 +92,7 @@
     {
       "id": "t-04",
       "idx": "04",
-      "name": "AI 向善",
+      "name": "工业AI向善行",
       "isTemp": true,
       "owner": "王旭琴",
       "volunteer": "",
@@ -100,7 +100,7 @@
       "target": 6,
       "steps": { "brief": "todo", "volunteer": "todo", "preTalk": "todo", "fourQ": "todo" },
       "members": [
-        { "name": "王旭琴", "org": "主理人", "note": "AI 向善方向起头", "joinedAt": "2026-12-21" }
+        { "name": "王旭琴", "org": "主理人", "note": "工业AI向善行方向起头", "joinedAt": "2026-12-21" }
       ]
     },
     {

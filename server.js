@@ -232,11 +232,19 @@ const server = http.createServer(async (req, res) => {
         if (pathname === "/api/topics/update") {
           return mutate(res, (state) => {
             const topic = state.topics.find((t) => t.id === body.topicId);
+            const name = typeof body.name === "string" ? cleanStr(body.name, 40) : "";
             const focus = cleanStr(body.focus, 260);
             if (!topic) return { error: "未找到对应议题", status: 404 };
             if (!focus) return { error: "内容不能为空", status: 400 };
+            const oldName = topic.name;
+            if (name) topic.name = name;
+            if (typeof body.isTemp === "boolean") topic.isTemp = body.isTemp;
             topic.focus = focus;
-            pushLog(state, `更新「${topic.name}」议题简报摘要`);
+            if (name && name !== oldName) {
+              pushLog(state, `议题「${oldName}」更名为「${name}」并更新摘要`);
+            } else {
+              pushLog(state, `更新「${topic.name}」议题简报摘要`);
+            }
             return null;
           });
         }
